@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>서일페 작가 찾기</title>
+<style>
+  :root {
+    --pink: #f6dce8;
+    --pink-dark: #d987ad;
+    --ink: #392d35;
+    --muted: #8b7c85;
+    --card: #fff;
+    --line: #f0e5eb;
+    --lavender: #eee8fb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: #fff9fc;
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  }
+  header {
+    padding: 28px 18px 22px;
+    text-align: center;
+    background: linear-gradient(135deg, #f8e2ed, #f0eafa);
+    border-bottom: 1px solid #f0dce7;
+  }
+  .eyebrow { font-size: 12px; letter-spacing: 2px; color: #9e6682; font-weight: 800; }
+  h1 { margin: 8px 0 7px; font-size: clamp(25px, 5vw, 38px); }
+  .subtitle { margin: 0; color: #75636e; font-size: 14px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 22px 16px 48px; }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; }
+  #search {
+    flex: 1; min-width: 0; border: 1px solid #ead6e1; background: white;
+    border-radius: 14px; padding: 13px 15px; font-size: 15px; outline: none;
+  }
+  #search:focus { border-color: var(--pink-dark); box-shadow: 0 0 0 3px #f6dce8; }
+  .count { white-space: nowrap; color: var(--muted); font-size: 13px; }
+  .notice {
+    padding: 12px 14px; margin-bottom: 20px; border-radius: 12px;
+    background: #fff; border: 1px solid var(--line); color: #806a77; font-size: 13px; line-height: 1.5;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (min-width: 620px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; } }
+  @media (min-width: 900px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; } }
+  .artist-card {
+    overflow: hidden; background: var(--card); border: 1px solid var(--line);
+    border-radius: 17px; box-shadow: 0 4px 15px rgba(92, 55, 76, .055);
+    cursor: pointer; transition: transform .15s, box-shadow .15s;
+  }
+  .artist-card:hover { transform: translateY(-3px); box-shadow: 0 9px 24px rgba(92,55,76,.11); }
+  .photo {
+    aspect-ratio: 1 / 1;
+    width: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(145deg, #f8e7ef, #eee9fb);
+    color: #a17d91; text-align: center; padding: 12px; position: relative;
+  }
+  .photo .photo-inner { display: flex; flex-direction: column; gap: 9px; align-items: center; }
+  .photo .camera { font-size: 31px; line-height: 1; }
+  .photo small { font-size: 12px; line-height: 1.4; }
+  .info { padding: 13px 13px 15px; }
+  .artist-name { margin: 0 0 9px; font-size: 16px; line-height: 1.35; font-weight: 800; overflow-wrap: anywhere; }
+  .booth {
+    display: inline-block; background: #f9e8f0; color: #9a4d74; border-radius: 8px;
+    padding: 5px 8px; font-size: 12px; font-weight: 800;
+  }
+  .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 45px 10px; }
+  .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(45,30,40,.42); padding:18px; z-index:10; align-items:center; justify-content:center; }
+  .modal-backdrop.open { display:flex; }
+  .modal { width:min(460px, 100%); background:white; border-radius:20px; overflow:hidden; box-shadow:0 20px 60px #0002; }
+  .modal-photo { aspect-ratio: 4/3; display:flex; align-items:center; justify-content:center; background:linear-gradient(145deg,#f8e7ef,#eee9fb); color:#a17d91; text-align:center; }
+  .modal-body { padding:18px; }
+  .modal-body h2 { margin:0 0 8px; font-size:23px; }
+  .modal-body p { color:#75636e; line-height:1.6; font-size:14px; }
+  .close { float:right; border:0; background:#f8edf3; border-radius:10px; padding:8px 12px; cursor:pointer; }
+  footer { text-align:center; color:#a18e99; font-size:12px; padding:18px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">SEOUL ILLUSTRATION FAIR</div>
+  <h1>서일페 작가 찾기 ♡</h1>
+  <p class="subtitle">작가님 사진을 보고 이름과 부스를 찾아보세요</p>
+</header>
+<main>
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="작가 이름 또는 부스 번호 검색" aria-label="작가 이름 또는 부스 번호 검색">
+    <span class="count" id="count"></span>
+  </div>
+  <div class="notice">지금은 화면 디자인을 확인하기 위한 예시 카드예요. 아래 사진 칸에 실제 작가님 사진을 넣고, 작가명과 부스 번호를 실제 정보로 바꾸면 돼요.</div>
+  <section class="grid" id="grid" aria-label="작가 목록"></section>
+</main>
+<footer>작가 사진과 정보는 실제 자료로 교체할 수 있어요.</footer>
+<div class="modal-backdrop" id="backdrop" role="dialog" aria-modal="true" aria-label="작가 정보">
+  <div class="modal">
+    <div class="modal-photo" id="modalPhoto">작가님 사진</div>
+    <div class="modal-body">
+      <button class="close" id="close">닫기 ✕</button>
+      <h2 id="modalName"></h2>
+      <span class="booth" id="modalBooth"></span>
+      <p>여기에 작가님 소개, 대표 작품, 굿즈와 가격 정보를 추가할 수 있어요.</p>
+    </div>
+  </div>
+</div>
+<script>
+const artists = [
+  { name: "예시 작가 01", booth: "A-101" },
+  { name: "예시 작가 02", booth: "A-102" },
+  { name: "예시 작가 03", booth: "B-204" },
+  { name: "예시 작가 04", booth: "C-031" },
+  { name: "예시 작가 05", booth: "D-115" },
+  { name: "예시 작가 06", booth: "E-208" },
+  { name: "예시 작가 07", booth: "F-017" },
+  { name: "예시 작가 08", booth: "G-122" }
+];
+const grid = document.getElementById('grid');
+const search = document.getElementById('search');
+const count = document.getElementById('count');
+const backdrop = document.getElementById('backdrop');
+
+function render() {
+  const q = search.value.trim().toLowerCase();
+  const filtered = artists.filter(a => (a.name + ' ' + a.booth).toLowerCase().includes(q));
+  count.textContent = `${filtered.length}명`;
+  grid.innerHTML = '';
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="empty">검색 결과가 없어요.</div>';
+    return;
+  }
+  filtered.forEach(a => {
+    const card = document.createElement('article');
+    card.className = 'artist-card';
+    card.tabIndex = 0;
+    card.innerHTML = `
+      <div class="photo"><div class="photo-inner"><div class="camera">♡</div><small>작가님 사진<br>들어갈 자리</small></div></div>
+      <div class="info"><h2 class="artist-name"></h2><span class="booth"></span></div>`;
+    card.querySelector('.artist-name').textContent = a.name;
+    card.querySelector('.booth').textContent = '부스 ' + a.booth;
+    const open = () => {
+      document.getElementById('modalName').textContent = a.name;
+      document.getElementById('modalBooth').textContent = '부스 ' + a.booth;
+      backdrop.classList.add('open');
+    };
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', e => { if (e.key === 'Enter') open(); });
+    grid.appendChild(card);
+  });
+}
+search.addEventListener('input', render);
+document.getElementById('close').addEventListener('click', () => backdrop.classList.remove('open'));
+backdrop.addEventListener('click', e => { if (e.target === backdrop) backdrop.classList.remove('open'); });
+render();
+</script>
+</body>
+</html>
